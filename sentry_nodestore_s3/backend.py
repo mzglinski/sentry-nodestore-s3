@@ -28,7 +28,8 @@ class S3PassthroughDjangoNodeStorage(DjangoNodeStorage, NodeStorage):
             endpoint_url=None,
             retry_attempts=3,
             aws_access_key_id=None,
-            aws_secret_access_key=None
+            aws_secret_access_key=None,
+            s3_config=None,
     ):
         self.delete_through = delete_through
         self.write_through = write_through
@@ -41,19 +42,31 @@ class S3PassthroughDjangoNodeStorage(DjangoNodeStorage, NodeStorage):
 
         self.bucket_name = bucket_name
         self.bucket_path = bucket_path
+
+        config = {
+            'retries': {
+                'mode': 'standard',
+                'max_attempts': retry_attempts,
+            }
+        }
+        if s3_config:
+            self._merge_config(config, s3_config)
+
         self.client = boto3.client(
-            config=Config(
-                retries={
-                    'mode': 'standard',
-                    'max_attempts': retry_attempts,
-                }
-            ),
+            config=Config(**config),
             region_name=region_name,
             service_name='s3',
             endpoint_url=endpoint_url,
             aws_access_key_id=aws_access_key_id,
             aws_secret_access_key=aws_secret_access_key,
         )
+
+    def _merge_config(self, base: dict[str, Any], update: dict[str, Any]) -> None:
+        for key, value in update.items():
+            if isinstance(value, dict) and key in base and isinstance(base[key], dict):
+                self._merge_config(base[key], value)
+            else:
+                base[key] = value
 
     def delete(self, id):
         if self.delete_through:

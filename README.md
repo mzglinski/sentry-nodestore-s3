@@ -74,6 +74,10 @@ SENTRY_NODESTORE_OPTIONS = {
     "retry_attempts": 3,         # retry attempts for S3 operations
     "aws_access_key_id": "",
     "aws_secret_access_key": "",
+    "s3_config": {
+        # Custom config options passed to botocore.config.Config
+        # See https://botocore.amazonaws.com/v1/documentation/api/latest/reference/config.html
+    },
 }
 ```
 
